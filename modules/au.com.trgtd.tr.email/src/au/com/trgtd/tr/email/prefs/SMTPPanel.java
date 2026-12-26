@@ -21,6 +21,8 @@ import au.com.trgtd.tr.email.prefs.EmailPrefs.DelegateEmailMethod;
 import java.awt.BorderLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.text.NumberFormat;
+import java.text.ParseException;
 import javax.swing.ButtonGroup;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -35,6 +37,7 @@ import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.NumberFormatter;
 import net.miginfocom.swing.MigLayout;
 import org.apache.commons.lang3.StringUtils;
 import org.openide.util.NbBundle;
@@ -74,7 +77,11 @@ public class SMTPPanel extends javax.swing.JPanel {
         this.passLabel = new JLabel(getMsg("smtp_pass"));
         this.passField = new JPasswordField();
         this.portLabel = new JLabel(getMsg("smtp_port"));
-        this.portField = new JFormattedTextField();
+        NumberFormat portFormat = NumberFormat.getIntegerInstance();
+        portFormat.setGroupingUsed(false);
+        NumberFormatter portFormatter = new NumberFormatter(portFormat);
+        portFormatter.setValueClass(Integer.class);
+        this.portField = new JFormattedTextField(portFormatter);
         this.sslCheck = new JCheckBox(getMsg("smtp_ssl"));
         this.testBttn = new JButton(getMsg("smtp_test"));
         this.testIcon = new JLabel("");
@@ -177,9 +184,9 @@ public class SMTPPanel extends javax.swing.JPanel {
         EmailPrefs.setSMTPUser(userField.getText().trim());
         EmailPrefs.setSMTPPass(new String(passField.getPassword()));
         EmailPrefs.setSMTPSSL(sslCheck.isSelected());
-        try {
-            EmailPrefs.setSMTPPort(Integer.parseInt(portField.getText().trim()));
-        } catch (NumberFormatException nfe) {
+        int port = getPort();
+        if (port > 0) {
+            EmailPrefs.setSMTPPort(port);
         }
         if (directAllRadio.isSelected()) {
             EmailPrefs.setDelegateEmailProcess(DelegateEmailMethod.DIRECT_ALL);
@@ -201,11 +208,7 @@ public class SMTPPanel extends javax.swing.JPanel {
             return;
         }
 
-        int port = 0;
-        try {
-            port = Integer.parseInt(portField.getText().trim());
-        } catch (NumberFormatException nfe) {
-        }
+        int port = getPort();
         if (port < 1) {
             showTestFailure();
             return;
@@ -220,6 +223,18 @@ public class SMTPPanel extends javax.swing.JPanel {
         } else {
             showTestFailure();
         }
+    }
+
+    private int getPort() {
+        try {
+            portField.commitEdit();
+            Object value = portField.getValue();
+            if (value instanceof Number) {
+                return ((Number) value).intValue();
+            }
+        } catch (ParseException ex) {
+        }
+        return 0;
     }
 
     private void hideTestIndicator() {

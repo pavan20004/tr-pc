@@ -41,6 +41,9 @@ import java.awt.event.ActionEvent;
 import javax.swing.JButton;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.NumberFormatter;
+import java.text.NumberFormat;
+import java.text.ParseException;
 
 /**
  * EmailPanel.java
@@ -83,10 +86,10 @@ public class EmailPanel extends javax.swing.JPanel {
         EmailPrefs.setEmailUsername(usernameField.getText().trim());
         EmailPrefs.setEmailPassword(new String(passwordField.getPassword()));
         EmailPrefs.setEmailServer(serverField.getText().trim());
-        try {
-            EmailPrefs.setPort(Integer.parseInt(portField.getText().trim()));
-        } catch (NumberFormatException ex) {
-        }            
+        int port = getPort();
+        if (port > 0) {
+            EmailPrefs.setPort(port);
+        }
         EmailPrefs.setSSL(sslCheck.isSelected());
         EmailPrefs.setSslProtocols(sslProtocolsField.getText().trim());
         EmailPrefs.setEmailFetchAtStartup(fetchAtStartupCheck.isSelected());
@@ -110,6 +113,18 @@ public class EmailPanel extends javax.swing.JPanel {
         if (isValidPath()) {
             EmailPrefs.setPathAttachments(getPath());
         }
+    }
+
+    private int getPort() {
+        try {
+            portField.commitEdit();
+            Object value = portField.getValue();
+            if (value instanceof Number) {
+                return ((Number) value).intValue();
+            }
+        } catch (ParseException ex) {
+        }
+        return 0;
     }
 
     private long getValue(JSpinner spinner) {
@@ -198,7 +213,11 @@ public class EmailPanel extends javax.swing.JPanel {
         passwordLabel = new JLabel(getMsg("email-account-password"));
         portLabel = new JLabel(getMsg("email-account-port"));
 
-        portField = new JFormattedTextField();
+        NumberFormat portFormat = NumberFormat.getIntegerInstance();
+        portFormat.setGroupingUsed(false);
+        NumberFormatter portFormatter = new NumberFormatter(portFormat);
+        portFormatter.setValueClass(Integer.class);
+        portField = new JFormattedTextField(portFormatter);
         sslCheck = new JCheckBox(getMsg("email-account-ssl"));
         sslCheck.addActionListener((java.awt.event.ActionEvent evt) -> {
             enableDisableFields();
